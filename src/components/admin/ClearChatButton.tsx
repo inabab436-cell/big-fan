@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { panelClearChatFn } from "@/lib/fanly-admin.functions";
 import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { smallButton } from "./parts";
 
 /** Clears one chat from the owner's panel, on the second tap. The fans keep it. */
@@ -30,7 +31,7 @@ export function ClearChatButton({ chatId, onCleared }: { chatId: string; onClear
     <button
       type="button"
       disabled={clearing.isPending}
-      className={`${smallButton} ${sure ? "bg-destructive text-destructive-foreground active:bg-destructive/90" : "text-destructive"}`}
+      className={cn(smallButton, sure ? "bg-destructive text-destructive-foreground active:bg-destructive/90" : "text-destructive")}
       onBlur={() => setSure(false)}
       onClick={() => (sure ? clearing.mutate() : setSure(true))}
     >
