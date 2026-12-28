@@ -8,7 +8,6 @@ import { AdminLogin } from "@/components/admin/AdminLogin";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminReports } from "@/components/admin/AdminReports";
 import { AdminSuggestions } from "@/components/admin/AdminSuggestions";
-import { AdminVisits } from "@/components/admin/AdminVisits";
 import { Note, smallButton } from "@/components/admin/parts";
 import { BackButton, Screen, Wordmark } from "@/components/Screen";
 import { panelSignOutFn, panelStatusFn } from "@/lib/fanly-admin.functions";
@@ -31,7 +30,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["overview", "visits", "chats", "reports", "suggestions", "accounts"] as const;
+const TABS = ["overview", "chats", "reports", "suggestions", "accounts"] as const;
 
 function Admin() {
   const { t } = useT();
@@ -47,7 +46,6 @@ function Admin() {
   const current = TABS.find((name) => name === tab) ?? "overview";
   const labels = {
     overview: t.admin.tabOverview,
-    visits: t.admin.tabVisits,
     chats: t.admin.tabChats,
     reports: t.admin.tabReports,
     suggestions: t.admin.tabSuggestions,
@@ -94,7 +92,6 @@ function Admin() {
             ))}
           </nav>
           {current === "overview" ? <AdminOverview /> : null}
-          {current === "visits" ? <AdminVisits /> : null}
           {current === "chats" ? <AdminChats chatId={chat} /> : null}
           {current === "reports" ? <AdminReports /> : null}
           {current === "suggestions" ? <AdminSuggestions /> : null}

@@ -11,14 +11,12 @@ import {
   overviewSchema,
   reportSchema,
   suggestionSchema,
-  visitsSchema,
   type Account,
   type AdminChat,
   type Overview,
   type Report,
   type SignInResult,
   type Suggestion,
-  type Visits,
 } from "./fanly-admin-rows";
 import { messageRowSchema, type MessageRow } from "./fanly-rows";
 import { banDuration, type Restriction } from "./restriction";
@@ -141,11 +139,6 @@ export async function reports(): Promise<Report[]> {
 export async function suggestions(): Promise<Suggestion[]> {
   await requireOwner();
   return z.array(suggestionSchema).parse((await rpc("fanly_admin_suggestions")) ?? []);
-}
-
-export async function visits(): Promise<Visits> {
-  await requireOwner();
-  return visitsSchema.parse(await rpc("fanly_admin_visits"));
 }
 
 export async function accounts(): Promise<Account[]> {

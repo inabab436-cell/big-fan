@@ -11,7 +11,7 @@
   "source": "db/fanly_chat.sql: chats, chat_members, messages, blocks, reports, match_queue in the owner's separate Supabase project",
   "outcome": "replace: fanly_* functions for service_role only",
   "status": "pending",
-  "next_action": "chat and admin functions present; user runs db/fanly_suggestions.sql and db/fanly_visits.sql in their Supabase"
+  "next_action": "chat and admin functions present; user runs db/fanly_suggestions.sql in their Supabase"
  },
  {
   "capability": "records",
@@ -46,7 +46,7 @@
   "source": "Supabase via FANLY_APP_SB_URL / FANLY_APP_SB_ANON / FANLY_APP_SB_SERVICE",
   "outcome": "preserve",
   "status": "pending",
-  "next_action": "keys work; two-fan match and chat still to verify"
+  "next_action": "none (keys work; two-fan match and live chat verified)"
  },
  {
   "capability": "public endpoints, callbacks, webhooks",
@@ -81,6 +81,6 @@
   "source": "tests + browser",
   "outcome": "migrate",
   "status": "pending",
-  "next_action": "build, tests, screens and backend keys verified; matching, chat, Google sign-in and /admin still to try"
+  "next_action": "build, tests, screens and backend keys verified; two-fan match and chat verified; Google sign-in and /admin still to try"
  }
 ]
