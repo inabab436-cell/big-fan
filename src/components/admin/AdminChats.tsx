@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronRight } from "lucide-react";
@@ -8,6 +8,7 @@ import type { AdminChat, Person } from "@/lib/fanly-admin-rows";
 import { panelChatsFn, panelMessagesFn } from "@/lib/fanly-admin.functions";
 import { artistName, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { ClearChatButton } from "./ClearChatButton";
 import { PersonSheet } from "./PersonSheet";
 import { Note, StateBadge, memberPerson, panelCard, smallButton, useDateFormat } from "./parts";
 
@@ -22,6 +23,14 @@ export function AdminChats({ chatId }: { chatId: string | undefined }) {
   if (!chats) return null;
   const open = chatId ? chats.find((c) => c.chat_id === chatId) : undefined;
   if (open) return <ChatDetail chat={open} />;
+  if (chatId) {
+    return (
+      <div className="flex flex-col gap-3">
+        <BackToChats />
+        <Note>{t.admin.chatGone}</Note>
+      </div>
+    );
+  }
   if (chats.length === 0) return <Note>{t.admin.empty}</Note>;
 
   return (
@@ -29,11 +38,11 @@ export function AdminChats({ chatId }: { chatId: string | undefined }) {
       {chats.map((chat) => {
         const artist = getArtist(chat.artist_id);
         return (
-          <li key={chat.chat_id}>
+          <li key={chat.chat_id} className={panelCard}>
             <Link
               to="/admin"
               search={{ tab: "chats", chat: chat.chat_id }}
-              className={`${panelCard} block transition active:bg-secondary`}
+              className="block rounded-xl transition active:opacity-60"
             >
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-sm font-bold">
@@ -53,6 +62,9 @@ export function AdminChats({ chatId }: { chatId: string | undefined }) {
                 {t.admin.messagesCount(chat.message_count)}
               </span>
             </Link>
+            <div className="mt-3 flex justify-end">
+              <ClearChatButton chatId={chat.chat_id} />
+            </div>
           </li>
         );
       })}
@@ -60,10 +72,21 @@ export function AdminChats({ chatId }: { chatId: string | undefined }) {
   );
 }
 
+function BackToChats() {
+  const { t } = useT();
+  return (
+    <Link to="/admin" search={{ tab: "chats" }} className={`${smallButton} self-start`}>
+      <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" strokeWidth={1.75} />
+      {t.admin.back}
+    </Link>
+  );
+}
+
 function ChatDetail({ chat }: { chat: AdminChat }) {
   const { t } = useT();
   const date = useDateFormat();
   const load = useServerFn(panelMessagesFn);
+  const navigate = useNavigate();
   const [person, setPerson] = useState<Person | null>(null);
   const query = useQuery({
     queryKey: ["panel", "messages", chat.chat_id],
@@ -73,10 +96,13 @@ function ChatDetail({ chat }: { chat: AdminChat }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Link to="/admin" search={{ tab: "chats" }} className={`${smallButton} self-start`}>
-        <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" strokeWidth={1.75} />
-        {t.admin.back}
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <BackToChats />
+        <ClearChatButton
+          chatId={chat.chat_id}
+          onCleared={() => navigate({ to: "/admin", search: { tab: "chats" } })}
+        />
+      </div>
 
       <ul className="flex flex-col gap-2">
         {chat.members.map((member) => (

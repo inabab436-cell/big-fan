@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Clear a chat from the owner's panel only: built and checked end to end on a throwaway database. Waiting on the user to run the updated db/fanly_admin.sql in their Supabase (until then the button shows an error).
 - [ ] Chat: guest matching and live chat verified on the real backend. Still unverified: report and block in the app.
 - [ ] Google sign-in (the only way to save an account or sign in): built, waiting on the user to enable the Google provider and manual linking in their Supabase project and list the app URLs under Redirect URLs; then test saving a guest and signing in. Account screen (/account: Google email + sign out) built; its saved state is unverified until a real Google sign-in works.
 - [ ] User must add .env to the platform-managed .gitignore; .dev.vars is already ignored.

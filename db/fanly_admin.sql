@@ -117,7 +117,28 @@ as $$
   );
 $$;
 
--- Every chat, newest activity first, with its two fans.
+-- Chats the owner cleared from the panel. The fans keep the chat and its messages:
+-- only the panel's own reads below look at this table.
+create table if not exists public.admin_cleared_chats (
+  chat_id uuid primary key references public.chats (id) on delete cascade,
+  cleared_at timestamptz not null default now()
+);
+alter table public.admin_cleared_chats enable row level security;
+revoke all on public.admin_cleared_chats from public, anon, authenticated;
+
+create or replace function public.fanly_admin_clear_chat(p_chat_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.admin_cleared_chats as h (chat_id, cleared_at)
+  values (p_chat_id, clock_timestamp())
+  on conflict (chat_id) do update set cleared_at = excluded.cleared_at;
+$$;
+
+-- Every chat, newest activity first, with its two fans. A cleared chat comes back
+-- only when the fans write again, with the new messages only.
 create or replace function public.fanly_admin_chats()
 returns table (
   chat_id uuid,
@@ -138,10 +159,13 @@ as $$
     c.artist_id,
     c.created_at,
     c.last_message_at,
-    (select count(*) from public.messages m where m.chat_id = c.id),
+    (
+      select count(*) from public.messages m
+      where m.chat_id = c.id and (h.cleared_at is null or m.created_at > h.cleared_at)
+    ),
     (
       select m.body from public.messages m
-      where m.chat_id = c.id
+      where m.chat_id = c.id and (h.cleared_at is null or m.created_at > h.cleared_at)
       order by m.created_at desc
       limit 1
     ),
@@ -161,11 +185,15 @@ as $$
       where cm.chat_id = c.id
     ), '[]'::jsonb)
   from public.chats c
+  left join public.admin_cleared_chats h on h.chat_id = c.id
+  where h.cleared_at is null or exists (
+    select 1 from public.messages m where m.chat_id = c.id and m.created_at > h.cleared_at
+  )
   order by coalesce(c.last_message_at, c.created_at) desc
   limit 300;
 $$;
 
--- One chat's messages, oldest first (latest 500).
+-- One chat's messages, oldest first (latest 500), without the ones cleared from the panel.
 create or replace function public.fanly_admin_messages(p_chat_id uuid)
 returns setof public.messages
 language sql
@@ -176,6 +204,10 @@ as $$
   select x.* from (
     select m.* from public.messages m
     where m.chat_id = p_chat_id
+      and not exists (
+        select 1 from public.admin_cleared_chats h
+        where h.chat_id = p_chat_id and m.created_at <= h.cleared_at
+      )
     order by m.created_at desc
     limit 500
   ) x
@@ -274,14 +306,17 @@ revoke all on function
   public.fanly_touch_presence(uuid), public.fanly_peer_seen(uuid, uuid), public.fanly_admin_overview(),
   public.fanly_admin_chats(), public.fanly_admin_messages(uuid),
   public.fanly_admin_reports(), public.fanly_admin_handle_report(uuid, boolean),
-  public.fanly_admin_accounts()
+  public.fanly_admin_accounts(), public.fanly_admin_clear_chat(uuid)
   from public, anon, authenticated;
 grant execute on function
   public.take_sign_in_attempt(text, int, interval), public.clear_sign_in_attempts(text[]),
   public.fanly_touch_presence(uuid), public.fanly_peer_seen(uuid, uuid), public.fanly_admin_overview(),
   public.fanly_admin_chats(), public.fanly_admin_messages(uuid),
   public.fanly_admin_reports(), public.fanly_admin_handle_report(uuid, boolean),
-  public.fanly_admin_accounts()
+  public.fanly_admin_accounts(), public.fanly_admin_clear_chat(uuid)
   to service_role;
 
 commit;
+
+-- Lets the app see the new functions right away.
+notify pgrst, 'reload schema';

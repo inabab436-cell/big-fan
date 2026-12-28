@@ -34,6 +34,13 @@ export const panelMessagesFn = createServerFn({ method: "GET" })
   .inputValidator((d) => adminChatInput.parse(d))
   .handler(async ({ data }) => panel.chatMessages(data.chatId));
 
+export const panelClearChatFn = createServerFn({ method: "POST" })
+  .inputValidator((d) => adminChatInput.parse(d))
+  .handler(async ({ data }) => {
+    await panel.clearChat(data.chatId);
+    return { ok: true };
+  });
+
 export const panelReportsFn = createServerFn({ method: "GET" }).handler(async () => panel.reports());
 
 export const panelSuggestionsFn = createServerFn({ method: "GET" }).handler(async () => panel.suggestions());

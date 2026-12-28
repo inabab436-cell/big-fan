@@ -158,6 +158,12 @@ export async function handleSuggestion(name: string, handled: boolean): Promise<
   await rpc("fanly_admin_handle_suggestion", { p_name: name, p_handled: handled });
 }
 
+/** Clears a chat from the panel only; the fans keep it and its messages. */
+export async function clearChat(chatId: string): Promise<void> {
+  await requireOwner();
+  await rpc("fanly_admin_clear_chat", { p_chat_id: chatId });
+}
+
 function failed(action: string, message: string): never {
   console.error(`[fanly-admin] ${action} failed: ${message}`);
   throw new Error("panel_failed");

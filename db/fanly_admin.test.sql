@@ -54,6 +54,22 @@ select pg_temp.check((select online and chats = 1 from public.fanly_admin_accoun
 select pg_temp.check(public.fanly_peer_seen(:a, (select chat_id from public.fanly_my_chats(:a))) is not null, 'a member sees when the other fan was last here');
 select pg_temp.expect_fail($q$select public.fanly_peer_seen('00000000-0000-0000-0000-00000000000c', (select chat_id from public.fanly_my_chats('00000000-0000-0000-0000-00000000000a')))$q$, 'forbidden%');
 
+-- Clearing a chat empties the panel only: both fans keep the chat and its messages.
+-- (Messages here share one transaction time, so the later one is dated by hand.)
+create temp table cleared on commit drop as select chat_id from public.fanly_admin_chats();
+select public.fanly_admin_clear_chat((select chat_id from cleared));
+select pg_temp.check((select count(*) from public.fanly_admin_chats()) = 0, 'cleared chat leaves the panel');
+select pg_temp.check((select count(*) from public.fanly_admin_messages((select chat_id from cleared))) = 0, 'its messages leave the panel');
+select pg_temp.check((select last_body from public.fanly_my_chats(:a)) = 'hello', 'the first fan keeps the chat');
+select pg_temp.check((select last_body from public.fanly_my_chats(:b)) = 'hello', 'the second fan keeps the chat');
+select pg_temp.check((select count(*) from public.fanly_chat_messages(:b, (select chat_id from cleared))) = 1, 'the fans keep the messages');
+select public.fanly_send_message(:b, (select chat_id from cleared), 'again');
+reset role;
+update public.messages set created_at = clock_timestamp() where body = 'again';
+set local role service_role;
+select pg_temp.check((select message_count = 1 and last_body = 'again' from public.fanly_admin_chats()), 'a new message brings back only itself');
+select pg_temp.check((select count(*) from public.fanly_admin_messages((select chat_id from cleared))) = 1, 'the cleared messages stay cleared');
+
 -- Wrong passwords: five tries, then refused; a new window starts clean.
 select pg_temp.check((select bool_and(public.take_sign_in_attempt('k', 5, interval '15 minutes')) from generate_series(1, 5)), 'five attempts allowed');
 select pg_temp.check(not public.take_sign_in_attempt('k', 5, interval '15 minutes'), 'sixth attempt refused');
@@ -65,6 +81,8 @@ set local role authenticated;
 select pg_temp.expect_fail('select public.fanly_admin_overview()', 'permission denied%');
 select pg_temp.expect_fail('select * from public.fanly_admin_chats()', 'permission denied%');
 select pg_temp.expect_fail('select * from public.fanly_admin_accounts()', 'permission denied%');
+select pg_temp.expect_fail($q$select public.fanly_admin_clear_chat('00000000-0000-0000-0000-00000000000a')$q$, 'permission denied%');
+select pg_temp.expect_fail('select * from public.admin_cleared_chats', 'permission denied%');
 select pg_temp.expect_fail($q$select public.take_sign_in_attempt('k', 5, interval '1 minute')$q$, 'permission denied%');
 select pg_temp.expect_fail('select * from public.fan_presence', 'permission denied%');
 select pg_temp.expect_fail($q$select public.fanly_peer_seen('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a')$q$, 'permission denied%');
